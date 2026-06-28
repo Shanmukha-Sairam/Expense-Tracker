@@ -3,6 +3,7 @@ import java.io.FileNotFoundException;
 import java.io.FileWriter;
 import java.io.IOException;
 import java.time.LocalDate;
+import java.time.format.DateTimeParseException;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Scanner;
@@ -27,44 +28,61 @@ class Expense{
 class expenseTracker{
     List<Expense> list = new ArrayList<Expense>();
     String currentFile;
-    void openFile(String filename){
+    Boolean openFile(String filename){
         File file = new File(filename);
-        try {
-            if(file.exists()){
+        if(file.exists()){
+            currentFile = filename;
+            loadFromFile(currentFile);
+            return true;
+        }
+        try{
+            if(file.createNewFile()){
                 currentFile = filename;
-                loadFromFile(currentFile);
+                System.out.println("Created A New File With filename :"+filename);
+                return true;
             }
             else{
-                try {
-                    if(file.createNewFile()){
-                        currentFile = filename;
-                        System.out.println("Created A New File With The Specified Name!!");
-                    }
-                } catch (Exception e) {
-                    System.out.println("There is some error if you can read this "+e.getMessage());
-                }
-                    
+                System.out.println("File Could Not Be Created!!!");
+                return false;
             }
-
-        } 
-        catch (Exception e) {
-            System.out.println("The File Was Not Created Try Again!!");
+        }
+        catch(IOException e){
+            System.out.println("File Could Not Be Created "+e.getMessage());
+            return false;
         }
     }
     void loadFromFile(String filename){
         try(Scanner sc = new Scanner(new File(filename))) {
-            
-            sc.nextLine();
-            while(sc.hasNextLine()){
-                String line = sc.nextLine();
-                String [] part = line.split(",");
-                String Name = part[0];
-                int cost = Integer.parseInt(part[1]);
-                String dat = part[2];
-                LocalDate date = LocalDate.parse(dat);
-                insert(cost, Name, date);
+            if(!sc.hasNext()){
+                System.out.println("File Is Empty!! Starting Fresh!");
+                return;
             }
-            System.out.println("Expense Are Loaded From The Specified File");
+            sc.nextLine();
+            int lineNumber = 1;
+            while(sc.hasNextLine()){
+                lineNumber++;
+                String line = sc.nextLine().trim();
+                if(line.isEmpty())
+                    continue;
+                try{
+                if(line.length()<3){
+                    System.out.println("Malformed Lines Skipped At Line:"+lineNumber);
+                    continue;
+                }
+                String [] part = line.split(",");
+                String Name = part[0].trim();
+                int cost = Integer.parseInt(part[1].trim());
+                LocalDate date = LocalDate.parse(part[2].trim());
+                insert(cost, Name, date);
+                    }
+                    catch(NumberFormatException e){
+                        System.out.println("Wrong Cost Entry Try Again After Modification "+e.getMessage());
+                    }
+                    catch(DateTimeParseException e){
+                        System.out.println("Wrong Date Time Input"+e.getMessage());
+                    }
+            }
+            System.out.println("Expense Are Loaded From The Specified File :"+currentFile);
     
         } catch (FileNotFoundException e) {
             // e.printStackTrace();
@@ -152,12 +170,19 @@ class expenseTracker{
 
     void save(String currentFile)
     {
-   try (FileWriter writer = new FileWriter(currentFile)) {
-    writer.write("Name,Cost,Date\n");
-    for(Expense e : list){
-        writer.write(e.Name+" , "+e.cost+" , "+e.date+"\n");
-     }
-    }
+        if(currentFile == null)
+            {
+            System.out.println("No File To Save Data In ! Data Will Be Lost!!");
+            return;
+            }
+        try (FileWriter writer = new FileWriter(currentFile))
+            {
+                writer.write("Name,Cost,Date\n");
+                for(Expense e : list)
+                    {
+                    writer.write(e.Name+","+e.cost+","+e.date+"\n");
+                    }
+            }
  catch (IOException e1) {
     // e1.printStackTrace();
     System.out.println("Cannot Write The Entries Into The Given File !!");
@@ -247,6 +272,7 @@ public class Tracker {
             String dat = sc.next();
             LocalDate date = LocalDate.parse(dat);
             exp.insert(cost, name, date);
+            System.out.println("Inserted the expense succesfully!");
             exp.menuRepeat();
             deciscion = sc.nextInt();
         
